@@ -27,8 +27,10 @@ Nothing is added unless the user accepts and, once an answer is given, the user 
 
 To add colors manually, see Configuration below.
 
-Automatic (hex) colors are stored by Zebra in `workbench.colorCustomizations`,
-in the workspace or user settings, wherever the rules are.
+Zebra also saves the color values for hex rules in `workbench.colorCustomizations`.
+If the workspace has its own `zebra.folders`, they go in the workspace settings.
+If the rules are only in the user settings, they go in the user settings, so that
+projects are not modified.
 
 ## Configuration
 

@@ -164,14 +164,21 @@ export async function activate( context: vscode.ExtensionContext )
 			const entries = Object.entries( inspected.workspaceValue );
 
 			// Keep everything except Zebra's automatic slots
-			const kept = entries.filter( ( [ key ] ) => !/^zebra\.auto\d+$/.test( key ) );
+			const kept = entries.filter( ( [ key ] ) => /^zebra\.auto\d+$/.test( key ) === false );
 
 			// Write only if something was actually removed
 			if( kept.length !== entries.length )
 			{
-				// Remove the whole setting if nothing is left in it
-				await workbenchConfig.update( "colorCustomizations",
-					kept.length ? Object.fromEntries( kept ) : undefined, vscode.ConfigurationTarget.Workspace );
+				try
+				{
+					// Remove the whole setting if nothing is left in it
+					await workbenchConfig.update( "colorCustomizations",
+						( kept.length > 0 ) ? Object.fromEntries( kept ) : undefined, vscode.ConfigurationTarget.Workspace );
+				} catch( error )
+				{
+					// Report the problem and carry on
+					console.error( "Zebra could not remove leftover colors:", error );
+				}
 			}
 		}
 
@@ -345,7 +352,7 @@ export async function activate( context: vscode.ExtensionContext )
 
 		// Read the updated Zebra configuration
 		const updatedConfig = vscode.workspace.getConfiguration( "zebra" );
-		folders             = updatedConfig.get<Record<string, string>>( "folders", {} );
+		folders = updatedConfig.get<Record<string, string>>( "folders", {} );
 
 		// Reassign the theme color slots
 		void UpdateColorSlots();
@@ -369,7 +376,7 @@ export async function activate( context: vscode.ExtensionContext )
 	{
 		// Read the current Zebra configuration
 		const updatedConfig = vscode.workspace.getConfiguration( "zebra" );
-		folders             = updatedConfig.get<Record<string, string>>( "folders", {} );
+		folders = updatedConfig.get<Record<string, string>>( "folders", {} );
 
 		// Reassign the theme color slots
 		void UpdateColorSlots();
