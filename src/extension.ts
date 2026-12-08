@@ -143,6 +143,25 @@ export async function activate( context: vscode.ExtensionContext )
 		// Preserve the customizations already present at the chosen level
 		const existing = ( useWorkspace ? inspected?.workspaceValue : inspected?.globalValue ) ?? {};
 
+		// Remove leftover automatic colors from the workspace, as they override the user's
+		if( ( useWorkspace === false )
+			&& ( inspected?.workspaceValue !== undefined ) )
+		{
+			// List the workspace's color customizations
+			const entries = Object.entries( inspected.workspaceValue );
+
+			// Keep everything except Zebra's automatic slots
+			const kept = entries.filter( ( [ key ] ) => !/^zebra\.auto\d+$/.test( key ) );
+
+			// Write only if something was actually removed
+			if( kept.length !== entries.length )
+			{
+				// Remove the whole setting if nothing is left in it
+				await workbenchConfig.update( "colorCustomizations",
+					kept.length ? Object.fromEntries( kept ) : undefined, vscode.ConfigurationTarget.Workspace );
+			}
+		}
+
 		// Create a separate object so the original settings are not modified
 		const updated: Record<string, unknown> = { ...existing };
 
