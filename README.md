@@ -95,31 +95,6 @@ Install Zebra from a VSIX package:
 3. Select **Install from VSIX...**.
 4. Choose the Zebra `.vsix` file.
 
-## Building from source
-
-Requirements:
-
-- Node.js and npm
-- Visual Studio Code
-
-From the project directory:
-
-```cmd
-npm.cmd ci
-npm.cmd run compile
-npm.cmd exec -- vsce package
-```
-
-The generated `.vsix` file is written to the project directory. To choose another destination, use the `--out` option:
-
-```cmd
-npm.cmd exec -- vsce package --out "releases/zebra-0.1.0.vsix"
-```
-
-The destination directory must already exist.
-
-To run the extension in a development host, open the project in vsCode and press `F5`.
-
 ## License
 
 Zebra is released under the [MIT License](LICENSE).
