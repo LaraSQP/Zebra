@@ -6,13 +6,10 @@
 Thumbs.db
 desktop.ini
 
-# Environment files
-.env
-.env.*
-!.env.example
-
-# npm config can contain access tokens
-.npmrc
+# Local config and secrets: root dotfiles, plus env and npm files at any depth
+.*
+**/.env*
+**/.npmrc
 
 # Dependencies used only for development/building
 node_modules/

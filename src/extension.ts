@@ -35,29 +35,42 @@ export async function activate( context: vscode.ExtensionContext )
 		vscode.commands.registerCommand( "zebra.copyFilenames", CopyFilename )
 	);
 
-	// Offer, only once, to add an example rule when Zebra has no rules
+	// True while the offer awaits an answer, so that popups never stack up
+	let offerPending = false;
+
+	// Offer to add an example rule when Zebra has no rules, until the user answers
 	async function OfferExample(): Promise<void>
 	{
 		// See where Zebra's folder rules are defined, if anywhere
 		const rules = vscode.workspace.getConfiguration( "zebra" ).inspect( "folders" );
 
-		// Do nothing if no workspace is open, the offer was already made,
-		// or rules exist in the user or workspace settings
-		if( !vscode.workspace.workspaceFolders?.length
-			|| context.globalState.get( "zebra.exampleOffered" )
-			|| rules?.globalValue !== undefined
-			|| rules?.workspaceValue !== undefined )
+		// Do nothing if an offer is open, no workspace is open, the user already
+		// answered, or rules exist in the user or workspace settings
+		if( ( offerPending === true )
+			|| ( vscode.workspace.workspaceFolders === undefined )
+			|| ( vscode.workspace.workspaceFolders.length === 0 )
+			|| ( context.globalState.get( "zebra.exampleOffered" ) === true )
+			|| ( rules?.globalValue !== undefined )
+			|| ( rules?.workspaceValue !== undefined ) )
 		{
 			return;
 		}
 
-		// Remember the offer before showing it, so it is never repeated
-		await context.globalState.update( "zebra.exampleOffered", true );
+		// Mark the offer as open
+		offerPending = true;
 
-		// Ask the user; the result is undefined if the popup is dismissed
+		// Ask the user; the result is undefined if the popup is closed with X
 		const choice = await vscode.window.showInformationMessage(
-			"Zebra one-time setup: color the workspace's 'src' folder as an example? You won't be asked again (see the README to add colors later).",
-			"Add example" );
+			"Zebra one-time setup: " +
+			"color the workspace's 'src' folder as an example? " +
+			"(See the README to add colors later.)",
+			"Add example", "No thanks" );
+
+		// The offer is no longer open
+		offerPending = false;
+
+		// Any answer, including closing the popup, means never ask again
+		await context.globalState.update( "zebra.exampleOffered", true );
 
 		// Write to the workspace settings only after the user accepts
 		if( choice === "Add example" )

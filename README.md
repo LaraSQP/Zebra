@@ -1,6 +1,6 @@
 # Zebra
 
-This extension lets you assign colors to folders by name or by workspace-relative path. Files and sub-folders inside a matched folder inherit its color.
+This extension lets the user assign colors to folders by name or by workspace-relative path. Files and sub-folders inside a matched folder inherit its color.
 
 ![Zebra icon](images/preview.jpg)
 
@@ -17,16 +17,22 @@ This extension lets you assign colors to folders by name or by workspace-relativ
 
 ## Getting started
 
-The first time Zebra finds no rules, it makes a one-time offer to add an example
-that colors `src`. Nothing is added unless you accept, and you won't be asked again
-in other projects. To add colors yourself, see Configuration below.
+The first time Zebra finds no rules, it makes the user a one-time offer to add an example
+that colors the folder `src`.
+
+If the user accepts, the rule is saved in the workspace's
+`.vscode/settings.json` (or the `.code-workspace` file for multi-root workspaces).
+
+Nothing is added unless the user accepts and, once an answer is given, the user won't be asked again.
+
+To add colors manually, see Configuration below.
 
 Automatic (hex) colors are stored by Zebra in `workbench.colorCustomizations`,
-in your workspace or user settings, wherever your rules are.
+in the workspace or user settings, wherever the rules are.
 
 ## Configuration
 
-Add a `zebra.folders` object to your vsCode settings. Each property maps a folder name or workspace-relative path to a color.
+Add a `zebra.folders` object to the vsCode settings. Each property maps a folder name or workspace-relative path to a color.
 
 ### Automatic colors
 
@@ -50,7 +56,7 @@ Zebra supports up to 32 distinct automatic hexadecimal colors at a time. Repeate
 
 ### Manual palette colors
 
-You can also reference one of Zebra's 32 contributed palette color IDs. Define the actual color in `workbench.colorCustomizations`.
+The user can also reference one of Zebra's 32 contributed palette color IDs. Define the actual color in `workbench.colorCustomizations`.
 
 ```json
 {
@@ -67,7 +73,7 @@ You can also reference one of Zebra's 32 contributed palette color IDs. Define t
 
 Manual palette IDs range from `zebra.color1` through `zebra.color32`. Zebra does not assign or change their color values.
 
-Automatic slots (`zebra.auto1` through `zebra.auto32`) are managed internally by Zebra; you do not need to reference them in `zebra.folders`.
+Automatic slots (`zebra.auto1` through `zebra.auto32`) are managed internally by Zebra. The user does not need to reference them in `zebra.folders`.
 
 ## Path matching
 

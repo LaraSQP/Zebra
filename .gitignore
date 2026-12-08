@@ -7,9 +7,11 @@ Thumbs.db
 desktop.ini
 
 # Environment files
-.*
-**/.env*
-**/.npmrc
+.env
+.env.*
+!.env.example
+
+# npm config can contain access tokens
 .npmrc
 
 # Installed dependencies used only for development/building
