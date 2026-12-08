@@ -15,6 +15,15 @@ This extension lets you assign colors to folders by name or by workspace-relativ
 - Apply file colors to their corresponding editor tabs
 - Adds a **Copy Filename** command to the Explorer and editor tab context menus, including folders ([vsCode issue #301362](https://github.com/microsoft/vscode/issues/301362), *"Closed as not planned"*)
 
+## Getting started
+
+The first time Zebra finds no rules, it makes a one-time offer to add an example
+that colors `src`. Nothing is added unless you accept, and you won't be asked again
+in other projects. To add colors yourself, see Configuration below.
+
+Automatic (hex) colors are stored by Zebra in `workbench.colorCustomizations`,
+in your workspace or user settings, wherever your rules are.
+
 ## Configuration
 
 Add a `zebra.folders` object to your vsCode settings. Each property maps a folder name or workspace-relative path to a color.
@@ -88,7 +97,7 @@ Requirements:
 From the project directory:
 
 ```cmd
-npm.cmd install
+npm.cmd ci
 npm.cmd run compile
 npm.cmd exec -- vsce package
 ```

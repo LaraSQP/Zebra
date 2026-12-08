@@ -39,6 +39,7 @@
 	"js/ts.format.insertSpaceAfterKeywordsInControlFlowStatements": false,
 	"js/ts.format.indentSwitchCase": true,
 
+	"cSpell.useGitignore": false,
 	"cSpell.words": ["copypath", "cutcopypaste", "vscodeignore"],
 
 	"seagull.categoryOrder": [
@@ -52,5 +53,5 @@
 		"constants",
 		"data",
 		"other"
-	],
+	]
 }

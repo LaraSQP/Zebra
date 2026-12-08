@@ -7,13 +7,24 @@ const MAX_COLORS = 32;
 export async function activate( context: vscode.ExtensionContext )
 {
 	// Copy the selected file names to the clipboard
-	const CopyFilename = async ( uri: vscode.Uri, resourceUris?: vscode.Uri[] ) =>
+	const CopyFilename = async ( uri?: vscode.Uri, resourceUris?: vscode.Uri[] ) =>
 	{
-		// Use all selected resources, falling back to the single resource
-		const selectedUris = resourceUris?.length ? resourceUris : uri ? [ uri ] : [];
+		// The Command Palette and keybindings may pass no file, so use the active editor
+		const single = uri ?? vscode.window.activeTextEditor?.document.uri;
 
-		// Collect the names of all selected files and folders
-		const filenames = selectedUris.map( ( selectedUri ) => selectedUri.path.split( "/" ).pop() ?? "" );
+		// Use all selected resources, falling back to the single resource
+		const selectedUris = resourceUris?.length ? resourceUris : single ? [ single ] : [];
+
+		// Leave the clipboard untouched when there is nothing to copy
+		if( selectedUris.length === 0 )
+		{
+			return;
+		}
+
+		// Take each name, replacing control characters and line separators with "_"
+		// so that a single name can never span several lines
+		const filenames = selectedUris.map( ( selected ) =>
+			( selected.path.split( "/" ).pop() ?? "" ).replace( /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, "_" ) );
 
 		// Copy the names to the clipboard, one per line
 		await vscode.env.clipboard.writeText( filenames.join( "\n" ) );
@@ -24,50 +35,38 @@ export async function activate( context: vscode.ExtensionContext )
 		vscode.commands.registerCommand( "zebra.copyFilenames", CopyFilename )
 	);
 
-	// Get Zebra's configuration
-	const config = vscode.workspace.getConfiguration( "zebra" );
-
-	// Initialize the example configuration when no Zebra folder settings exist
-	async function InitializeConfiguration(): Promise<void>
+	// Offer, only once, to add an example rule when Zebra has no rules
+	async function OfferExample(): Promise<void>
 	{
-		// There is nowhere to store workspace-specific settings without a workspace
-		if( ( vscode.workspace.workspaceFolders === undefined )
-			|| ( vscode.workspace.workspaceFolders.length === 0 ) )
+		// See where Zebra's folder rules are defined, if anywhere
+		const rules = vscode.workspace.getConfiguration( "zebra" ).inspect( "folders" );
+
+		// Do nothing if no workspace is open, the offer was already made,
+		// or rules exist in the user or workspace settings
+		if( !vscode.workspace.workspaceFolders?.length
+			|| context.globalState.get( "zebra.exampleOffered" )
+			|| rules?.globalValue !== undefined
+			|| rules?.workspaceValue !== undefined )
 		{
 			return;
 		}
 
-		// Check whether Zebra's folder settings have already been configured
-		const foldersSetting = config.inspect<Record<string, string>>( "folders" );
+		// Remember the offer before showing it, so it is never repeated
+		await context.globalState.update( "zebra.exampleOffered", true );
 
-		const hasFolders = ( foldersSetting?.globalValue !== undefined )
-			|| ( foldersSetting?.workspaceValue !== undefined )
-			|| ( foldersSetting?.workspaceFolderValue !== undefined );
+		// Ask the user; the result is undefined if the popup is dismissed
+		const choice = await vscode.window.showInformationMessage(
+			"Zebra one-time setup: color the workspace's 'src' folder as an example? You won't be asked again (see the README to add colors later).",
+			"Add example" );
 
-		// Add the example settings only when no folder configuration exists
-		if( hasFolders === false )
+		// Write to the workspace settings only after the user accepts
+		if( choice === "Add example" )
 		{
-			await config.update( "folders", {
-				"exampleFolder": "zebra.color1"
-			}, vscode.ConfigurationTarget.Workspace );
-
-			// Get the existing Workbench color customizations
-			const workbenchConfig = vscode.workspace.getConfiguration( "workbench" );
-			const existing        = workbenchConfig.get<Record<string, unknown>>( "colorCustomizations", {} );
-
-			// Add the example color only when it has not already been defined
-			if( existing[ "zebra.color1" ] === undefined )
-			{
-				const updated             = { ...existing };
-				updated[ "zebra.color1" ] = "#8cb4d5";
-
-				await workbenchConfig.update( "colorCustomizations", updated, vscode.ConfigurationTarget.Workspace );
-			}
+			// The configuration listener sees this change and applies the color
+			await vscode.workspace.getConfiguration( "zebra" ).update(
+				"folders", { "src": "#8cb4d5" }, vscode.ConfigurationTarget.Workspace );
 		}
 	}
-
-	// Initialize the example configuration
-	await InitializeConfiguration();
 
 	// Read the folder-to-color dictionary
 	let folders = vscode.workspace.getConfiguration( "zebra" ).get<Record<string, string>>( "folders", {} );
@@ -132,11 +131,17 @@ export async function activate( context: vscode.ExtensionContext )
 		// Get the Workbench configuration
 		const workbenchConfig = vscode.workspace.getConfiguration( "workbench" );
 
-		// Inspect the existing workspace-level color customizations
+		// Inspect the existing color customizations at every level
 		const inspected = workbenchConfig.inspect<Record<string, unknown>>( "colorCustomizations" );
 
-		// Preserve existing workspace customizations
-		const existing = inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? {};
+		// See where Zebra's folder rules are defined
+		const rules = vscode.workspace.getConfiguration( "zebra" ).inspect( "folders" );
+
+		// Use the workspace settings only if the workspace has its own rules
+		const useWorkspace = rules?.workspaceValue !== undefined;
+
+		// Preserve the customizations already present at the chosen level
+		const existing = ( useWorkspace ? inspected?.workspaceValue : inspected?.globalValue ) ?? {};
 
 		// Create a separate object so the original settings are not modified
 		const updated: Record<string, unknown> = { ...existing };
@@ -163,8 +168,9 @@ export async function activate( context: vscode.ExtensionContext )
 
 		try
 		{
-			// Save the automatic color assignments to workspace settings
-			await workbenchConfig.update( "colorCustomizations", updated, vscode.ConfigurationTarget.Workspace );
+			// Save the automatic color assignments alongside the rules that need them
+			await workbenchConfig.update( "colorCustomizations", updated,
+				useWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global );
 
 			// Make the new automatic slot assignments available to the decoration provider
 			colorSlots = nextSlots;
@@ -313,18 +319,17 @@ export async function activate( context: vscode.ExtensionContext )
 		void UpdateColorSlots();
 	} ) );
 
-	// Initialize Zebra when a workspace is opened after activation
+	// Refresh Zebra when folders are added to or removed from the workspace
 	context.subscriptions.push( vscode.workspace.onDidChangeWorkspaceFolders( () =>
 	{
-		void InitializeConfiguration().then( () =>
-		{
-			// Read the current Zebra configuration
-			const updatedConfig = vscode.workspace.getConfiguration( "zebra" );
-			folders             = updatedConfig.get<Record<string, string>>( "folders", {} );
+		// Read the current folder rules
+		folders = vscode.workspace.getConfiguration( "zebra" ).get<Record<string, string>>( "folders", {} );
 
-			// Reassign the theme color slots
-			return UpdateColorSlots();
-		} );
+		// Reassign the theme color slots
+		void UpdateColorSlots();
+
+		// Offer the example if there are no rules and it was never offered
+		void OfferExample();
 	} ) );
 
 	// Refresh folder decorations when workspace trust is granted
@@ -343,6 +348,9 @@ export async function activate( context: vscode.ExtensionContext )
 
 	// Assign the initial theme color slots
 	await UpdateColorSlots();
+
+	// Offer the example without waiting, so activation is not held up
+	void OfferExample();
 }
 
 // Deactivate Zebra

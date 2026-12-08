@@ -4,6 +4,12 @@
 # Operating-system files
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Environment files
+.*
+**/.env*
+**/.npmrc
 
 # Dependencies used only for development/building
 node_modules/

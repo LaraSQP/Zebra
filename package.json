@@ -1,7 +1,7 @@
 {
 	"name": "zebra",
 	"displayName": "Zebra",
-	"version": "0.2.9",
+	"version": "0.2.11",
 	"author": "LaraSQP",
 	"publisher": "LaraSQP",
 	"description": "Colorize vsCode folders, files, and editor tabs",

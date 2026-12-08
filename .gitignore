@@ -7,9 +7,10 @@ Thumbs.db
 desktop.ini
 
 # Environment files
-.env
-.env.*
-!.env.example
+.*
+**/.env*
+**/.npmrc
+.npmrc
 
 # Installed dependencies used only for development/building
 node_modules/
