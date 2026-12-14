@@ -3,7 +3,6 @@
 		".vscode"         : "zebra.color1",
 		"src"             : "zebra.color2",
 		"..out"           : "zebra.color3",
-		".devCodeTracker" : "zebra.color3",
 		"node_modules"    : "zebra.color3"
 	},
 	"workbench.colorCustomizations": {
@@ -13,7 +12,7 @@
 	},
 
 	"codealign.separators"        : [":", "="],
-	"codealign.commentSeparators" : ["//", "#", "--"],
+	"codealign.commentSeparators" : ["//", "#"],
 
 	"[typescript]": {
 		"editor.defaultFormatter": "vscode.typescript-language-features"
