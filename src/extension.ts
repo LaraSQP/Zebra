@@ -3,6 +3,25 @@ import * as vscode from "vscode";
 // Maximum number of automatically assigned colors
 const MAX_COLORS = 32;
 
+// Match a workspace-relative path against a glob pattern
+function MatchesGlob( path: string, pattern: string ): boolean
+{
+	// Escape regular expression characters, leaving glob characters available
+	const escaped = pattern.replace( /[.+^${}()|[\]\\]/g, "\\$&" );
+
+	// Convert glob wildcards into regular expression equivalents
+	const expression = escaped
+		.replace( /\*\*\//g, "\u0000" )
+		.replace( /\*\*/g, "\u0001" )
+		.replace( /\*/g, "[^/]*" )
+		.replace( /\?/g, "[^/]" )
+		.replace( /\u0000/g, "(?:.*/)?" )
+		.replace( /\u0001/g, ".*" );
+
+	// Require the entire path to match the pattern
+	return new RegExp( `^${expression}$` ).test( path );
+}
+
 // Activate Zebra
 export async function activate( context: vscode.ExtensionContext )
 {
@@ -236,7 +255,7 @@ export async function activate( context: vscode.ExtensionContext )
 		onDidChangeFileDecorations: decorationChanged.event,
 
 		// Provide a decoration for a file or folder
-		provideFileDecoration( uri: vscode.Uri ): vscode.FileDecoration | undefined
+		async provideFileDecoration( uri: vscode.Uri ): Promise<vscode.FileDecoration | undefined>
 		{
 			// Find the workspace folder containing this resource
 			const workspaceFolder = vscode.workspace.getWorkspaceFolder( uri );
@@ -257,7 +276,10 @@ export async function activate( context: vscode.ExtensionContext )
 			let bestColor: string | undefined;
 			let bestScore = -1;
 
-			// Check every configured folder and path
+			// Determine whether the resource is a file when a glob rule needs it
+			let isFile: boolean | undefined;
+
+			// Check every configured folder, path, and glob pattern
 			for( const [ key, value ] of Object.entries( folders ) )
 			{
 				// Normalize the configured path
@@ -276,8 +298,46 @@ export async function activate( context: vscode.ExtensionContext )
 					continue;
 				}
 
-				// Check whether this is a full relative path or a folder name
-				if( folderPath.includes( "/" ) === true )
+				// Check whether this is a glob pattern
+				if( /[*?]/.test( folderPath ) === true )
+				{
+					// Ignore the rule if its pattern does not match
+					if( MatchesGlob( relativePath, folderPath ) === false )
+					{
+						continue;
+					}
+
+					// Check the resource type only when a glob pattern matches
+					if( isFile === undefined )
+					{
+						try
+						{
+							// Determine whether the resource is a file
+							const stat = await vscode.workspace.fs.stat( uri );
+							isFile = ( stat.type & vscode.FileType.File ) === vscode.FileType.File;
+						} catch
+						{
+							// Treat inaccessible resources as non-files
+							isFile = false;
+						}
+					}
+
+					// Glob patterns apply only to files
+					if( isFile === false )
+					{
+						continue;
+					}
+
+					// Count literal characters to determine pattern specificity
+					const score = 100000 + folderPath.replace( /[*?]/g, "" ).length;
+
+					// Keep the most specific matching rule
+					if( score > bestScore )
+					{
+						bestScore = score;
+						bestColor = value;
+					}
+				} else if( folderPath.includes( "/" ) === true )
 				{
 					// Match the exact path and all its descendants
 					if( ( relativePath === folderPath )

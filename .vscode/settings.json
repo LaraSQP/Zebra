@@ -1,24 +1,22 @@
 {
-	"zebra.folders": {
-		".vscode"         : "zebra.color1",
-		"src"             : "zebra.color2",
-		"..out"           : "zebra.color3",
-		"node_modules"    : "zebra.color3"
+	"zebra.folders":
+	{
+		".vscode"      : "zebra.color1",
+		"src"          : "zebra.color2",
+		"..out"        : "zebra.color3",
+		"node_modules" : "zebra.color3",
+		"out/*.js"     : "zebra.color1",
 	},
-	"workbench.colorCustomizations": {
+	"workbench.colorCustomizations":
+	{
 		"zebra.color1" : "#8cb4d5",
 		"zebra.color2" : "#9cb15f",
-		"zebra.color3" : "#C17A36"
+		"zebra.color3" : "#C17A36",
 	},
 
-	"codealign.separators"        : [":", "="],
-	"codealign.commentSeparators" : ["//", "#"],
-
-	"[typescript]": {
-		"editor.defaultFormatter": "vscode.typescript-language-features"
-	},
-	"[javascript]": {
-		"editor.defaultFormatter": "vscode.typescript-language-features"
+	"[typescript]":
+	{
+		"editor.defaultFormatter": "vscode.typescript-language-features",
 	},
 
 	"editor.insertSpaces"      : false,
@@ -40,9 +38,10 @@
 	"js/ts.format.indentSwitchCase"                                           : true,
 
 	"cSpell.useGitignore" : false,
-	"cSpell.words"        : ["copypath", "cutcopypaste", "vscodeignore"],
+	"cSpell.words"        : [ "copypath", "cutcopypaste", "vscodeignore" ],
 
-	"seagull.categoryOrder": [
+	"seagull.categoryOrder":
+	[
 		"functions",
 		"events",
 		"classes",
@@ -52,6 +51,6 @@
 		"variables",
 		"constants",
 		"data",
-		"other"
-	]
+		"other",
+	],
 }

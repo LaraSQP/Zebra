@@ -1,6 +1,6 @@
 # Zebra
 
-This extension lets the user assign colors to folders by name or by workspace-relative path. Files and sub-folders inside a matched folder inherit its color.
+This extension lets the user assign colors to folders and files by name, workspace-relative path, or glob pattern. Files and sub-folders inside a matched folder inherit its color.
 
 ![Zebra icon](images/preview.jpg)
 
@@ -8,6 +8,7 @@ This extension lets the user assign colors to folders by name or by workspace-re
 
 - Assign a color to a folder by name, wherever it appears in the workspace
 - Target a specific folder using its workspace-relative path
+- Target files using glob patterns, including file extensions
 - Apply a folder's color to all of its descendants
 - Use hexadecimal colors or a reusable manual color palette
 - Give more specific paths priority over folder-name matches
@@ -85,6 +86,19 @@ Automatic slots (`zebra.auto1` through `zebra.auto32`) are managed internally by
 - A path rule matches the specified folder and everything below it.
 - A folder-name rule matches that folder name wherever it occurs.
 - A matching full path takes priority over a folder-name rule; among full paths, the longest match wins.
+
+## Glob patterns
+
+Use glob patterns to target individual files or groups of files.
+
+```json
+{
+    "zebra.folders": {
+        "*.js": "#4682B4",
+        "app/release/*.apk": "#718C28",
+        "app/**/*.ts": "#C17A36"
+    }
+}
 
 ## Installation
 
