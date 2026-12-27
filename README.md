@@ -43,10 +43,11 @@ Use a six-digit hexadecimal color. Zebra assigns it to an available automatic co
 
 ```json
 {
-    "zebra.folders": {
-        ".vscode": "#4682B4",
-        "node_modules/.bin": "#718C28",
-        "src": "#C17A36"
+    "zebra.folders":
+	{
+        ".vscode"           : "#4682B4",
+        "node_modules/.bin" : "#718C28",
+        "src"               : "#C17A36"
     }
 }
 ```
@@ -63,13 +64,16 @@ The user can also reference one of Zebra's 32 contributed palette color IDs. Def
 
 ```json
 {
-    "zebra.folders": {
-        "src": "zebra.color17",
-        "node_modules/.bin": "zebra.color3"
+    "zebra.folders":
+	{
+        "src"               : "zebra.color17",
+        "node_modules/.bin" : "zebra.color3"
     },
-    "workbench.colorCustomizations": {
-        "zebra.color17": "#718C28",
-        "zebra.color3": "#4682B4"
+	
+    "workbench.colorCustomizations":
+	{
+        "zebra.color17" : "#718C28",
+        "zebra.color3"  : "#4682B4"
     }
 }
 ```
@@ -93,12 +97,22 @@ Use glob patterns to target individual files or groups of files.
 
 ```json
 {
-    "zebra.folders": {
-        "*.js": "#4682B4",
-        "app/release/*.apk": "#718C28",
-        "app/**/*.ts": "#C17A36"
+    "zebra.folders":
+	{
+        "*.js"              : "#4682B4",
+        "app/release/*.apk" : "#718C28",
+        "app/**/*.ts"       : "#C17A36"
     }
 }
+```
+
+## Git-ignored files
+
+When the built-in vsCode Git extension is enabled, Zebra checks matching resources against Git's ignore rules.
+
+Git-ignored files are left undecorated by Zebra, preserving vsCode's default gray styling.
+
+Git integration is optional. If Git is disabled or unavailable, Zebra continues to apply its colors normally.
 
 ## Installation
 

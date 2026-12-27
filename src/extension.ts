@@ -3,6 +3,24 @@ import * as vscode from "vscode";
 // Maximum number of automatically assigned colors
 const MAX_COLORS = 32;
 
+// Minimal interfaces for the VS Code Git extension API
+interface GitRepository
+{
+	checkIgnore( paths: string[] ): Promise<Set<string>>;
+}
+
+interface GitAPI
+{
+	getRepository( uri: vscode.Uri ): GitRepository | null;
+}
+
+interface GitExtension
+{
+	readonly enabled: boolean;
+	readonly onDidChangeEnablement: vscode.Event<boolean>;
+	getAPI( version: 1 ): GitAPI;
+}
+
 // Match a workspace-relative path against a glob pattern
 function MatchesGlob( path: string, pattern: string ): boolean
 {
@@ -108,6 +126,120 @@ export async function activate( context: vscode.ExtensionContext )
 
 	// Create an event emitter to notify VS Code when decorations change
 	const decorationChanged = new vscode.EventEmitter<vscode.Uri | vscode.Uri[] | undefined>();
+
+	// Keep the Git API optional so Zebra also works without Git
+	let gitApi: GitAPI | undefined;
+
+	// Cache ignore checks to avoid repeatedly invoking Git for the same resource
+	const ignoredCache = new Map<string, Promise<boolean>>();
+
+	// Look up the built-in Git extension without making it a dependency
+	const gitExtension = vscode.extensions.getExtension<GitExtension>( "vscode.git" );
+
+	if( gitExtension !== undefined )
+	{
+		// Initialize Git support without delaying Zebra's activation
+		void ( async () =>
+		{
+			try
+			{
+				// Activate Git only when it is available
+				const extension = gitExtension.isActive
+					? gitExtension.exports
+					: await gitExtension.activate();
+
+				// Update the API whenever Git's enablement changes
+				const UpdateGitApi = ( enabled: boolean ) =>
+				{
+					gitApi = undefined;
+
+					if( enabled === true )
+					{
+						try
+						{
+							// Get the Git API only while Git is enabled
+							gitApi = extension.getAPI( 1 );
+						} catch
+						{
+							// Continue without Git if its API is unavailable
+						}
+					}
+
+					// Refresh cached results and decorations
+					ignoredCache.clear();
+					decorationChanged.fire( undefined );
+				};
+
+				// Listen for Git being enabled or disabled
+				context.subscriptions.push(
+					extension.onDidChangeEnablement( UpdateGitApi )
+				);
+
+				// Set the initial API state
+				UpdateGitApi( extension.enabled );
+			} catch
+			{
+				// Continue normally when Git is unavailable or disabled
+			}
+		} )();
+	}
+
+	// Check whether Git considers a resource ignored
+	async function IsGitIgnored( uri: vscode.Uri ): Promise<boolean>
+	{
+		// Do not check resources when Git is unavailable
+		if( ( gitApi === undefined ) || ( uri.scheme !== "file" ) )
+		{
+			return false;
+		}
+
+		// Reuse the result when this resource has already been checked
+		const cacheKey = uri.fsPath;
+		const cached = ignoredCache.get( cacheKey );
+
+		if( cached !== undefined )
+		{
+			return cached;
+		}
+
+		// Start the ignore check and cache its result
+		const check = ( async () =>
+		{
+			try
+			{
+				// Find the repository containing this resource
+				const repository = gitApi?.getRepository( uri );
+
+				if( repository === null || repository === undefined )
+				{
+					return false;
+				}
+
+				// Ask Git whether the resource is ignored
+				const ignored = await repository.checkIgnore( [ uri.fsPath ] );
+
+				return ignored.has( uri.fsPath );
+			} catch
+			{
+				// Do not interfere with Zebra when Git cannot check the resource
+				return false;
+			}
+		} )();
+
+		ignoredCache.set( cacheKey, check );
+
+		return check;
+	}
+
+	// Invalidate cached results when a .gitignore file changes
+	const ignoreWatcher = vscode.workspace.createFileSystemWatcher( "**/.gitignore" );
+
+	context.subscriptions.push(
+		ignoreWatcher,
+		ignoreWatcher.onDidChange( () => ignoredCache.clear() ),
+		ignoreWatcher.onDidCreate( () => ignoredCache.clear() ),
+		ignoreWatcher.onDidDelete( () => ignoredCache.clear() )
+	);
 
 	// Update the automatic theme color slots from the current configuration
 	async function UpdateColorSlots(): Promise<void>
@@ -370,6 +502,12 @@ export async function activate( context: vscode.ExtensionContext )
 
 			// Return no decoration if there is no matching color rule
 			if( bestColor === undefined )
+			{
+				return undefined;
+			}
+
+			// Leave Git-ignored resources to VS Code's own decorations
+			if( await IsGitIgnored( uri ) === true )
 			{
 				return undefined;
 			}
